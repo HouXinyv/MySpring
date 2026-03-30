@@ -1,13 +1,10 @@
 package com.miao.service;
 
-import com.spring.Autowired;
-import com.spring.BeanNameAware;
-import com.spring.Component;
-import com.spring.Scope;
+import com.spring.*;
 
 @Component("userService")
 @Scope("prototype")
-public class UserService implements BeanNameAware {
+public class UserService implements BeanNameAware, InitializingBean {
     @Autowired
     private OrderService orderService;
 
@@ -21,5 +18,10 @@ public class UserService implements BeanNameAware {
     @Override
     public void setBeanName(String name){ //子类重写父类方法的时候，访问权限只能扩大
         beanName = name;
+    }
+
+    @Override
+    public void afterPropertiesSet() throws Exception {
+        System.out.println("执行初始化");
     }
 }

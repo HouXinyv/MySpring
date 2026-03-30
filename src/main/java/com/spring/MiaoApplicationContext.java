@@ -47,6 +47,10 @@ public class MiaoApplicationContext {
             if (o instanceof BeanNameAware){
                 ((BeanNameAware) o).setBeanName(beanName);
             }
+            if (o instanceof InitializingBean){
+                ((InitializingBean) o).afterPropertiesSet();
+            }
+
         } catch (InstantiationException e) {
             throw new RuntimeException(e);
         } catch (IllegalAccessException e) {
@@ -54,6 +58,8 @@ public class MiaoApplicationContext {
         } catch (InvocationTargetException e) {
             throw new RuntimeException(e);
         } catch (NoSuchMethodException e) {
+            throw new RuntimeException(e);
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
         return o;
