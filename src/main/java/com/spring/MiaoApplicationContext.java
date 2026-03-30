@@ -26,13 +26,13 @@ public class MiaoApplicationContext {
             String beanName = entry.getKey();
             BeanDefinition beanDefinition = beanDefinitionMap.get(beanName);
             if (beanDefinition.getScope().equals("singleton")){
-                Object bean = createBean(beanDefinition);
+                Object bean = createBean(beanDefinition,beanName);
                 singletonPool.put(beanName,bean);
             }
         }
     }
 
-    public Object createBean(BeanDefinition beanDefinition){
+    public Object createBean(BeanDefinition beanDefinition, String beanName){
         Class clazz = beanDefinition.getClazz();
         Object o = null;
         try {
@@ -43,6 +43,9 @@ public class MiaoApplicationContext {
                     Object bean = getBean(field.getName());
                     field.set(o,bean);
                 }
+            }
+            if (o instanceof BeanNameAware){
+                ((BeanNameAware) o).setBeanName(beanName);
             }
         } catch (InstantiationException e) {
             throw new RuntimeException(e);
@@ -113,7 +116,7 @@ public class MiaoApplicationContext {
                 return o;
             }else{
                 // 创建bean对象
-                Object o = createBean(beanDefinition);
+                Object o = createBean(beanDefinition,beanName);
                 return o;
             }
         }else{
