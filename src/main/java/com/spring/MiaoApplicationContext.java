@@ -4,13 +4,51 @@ import com.miao.AppConfig;
 
 import java.io.File;
 import java.lang.annotation.Annotation;
+import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MiaoApplicationContext {
     private Class config; // 改名 shift+f6
+    // 单例池
+    private ConcurrentHashMap<String, Object> singletonPool = new ConcurrentHashMap<>();
+    //
+    private ConcurrentHashMap<String, BeanDefinition> beanDefinitionMap = new ConcurrentHashMap<>();
 
     public MiaoApplicationContext(Class configClass){
         this.config = configClass;
+        scan();
+
+        // 创建bean
+        for(Map.Entry<String, BeanDefinition> entry : beanDefinitionMap.entrySet()){
+            String beanName = entry.getKey();
+            BeanDefinition beanDefinition = beanDefinitionMap.get(beanName);
+            if (beanDefinition.getScope().equals("singleton")){
+                Object bean = createBean(beanDefinition);
+                singletonPool.put(beanName,bean);
+            }
+        }
+    }
+
+    public Object createBean(BeanDefinition beanDefinition){
+        Class clazz = beanDefinition.getClazz();
+        Object o = null;
+        try {
+            o = clazz.getDeclaredConstructor().newInstance();
+        } catch (InstantiationException e) {
+            throw new RuntimeException(e);
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException(e);
+        } catch (InvocationTargetException e) {
+            throw new RuntimeException(e);
+        } catch (NoSuchMethodException e) {
+            throw new RuntimeException(e);
+        }
+        return o;
+    }
+
+    private void scan() {
         // 获得扫描路径
         ComponentScan declaredAnnotation = (ComponentScan) config.getDeclaredAnnotation(ComponentScan.class);
         String path = declaredAnnotation.value();
@@ -32,7 +70,24 @@ public class MiaoApplicationContext {
                     try {
                         Class<?> clazz = classLoader.loadClass(className);// 这个参数要写全类名
                         if (clazz.isAnnotationPresent(Component.class)){
-                            //..
+                            // 表示当前这个类是一个Bean
+                            // 解析类，判断当前bean是单例还是prototype
+                            Component componentAnnotation = clazz.getDeclaredAnnotation(Component.class);
+                            String beanName = componentAnnotation.value();
+                            // 创建解析类, 并保存解析结果
+                            BeanDefinition beanDefinition = new BeanDefinition();
+                            beanDefinition.setClazz(clazz);
+                            if (clazz.isAnnotationPresent(Scope.class)){
+                                Scope scopeAnnotation = clazz.getDeclaredAnnotation(Scope.class);
+                                String scopeValue = scopeAnnotation.value();
+                                beanDefinition.setScope(scopeValue);
+                            }
+                            else{
+                                beanDefinition.setScope("singleton");
+                            }
+                            beanDefinitionMap.put(beanName,beanDefinition);
+
+
                         }
                     } catch (ClassNotFoundException e) {
                         throw new RuntimeException(e);
@@ -43,7 +98,19 @@ public class MiaoApplicationContext {
     }
 
     public Object getBean(String beanName){
-        return null;
+        if (beanDefinitionMap.containsKey(beanName)){
+            BeanDefinition beanDefinition = beanDefinitionMap.get(beanName);
+            if (beanDefinition.getScope().equals("singleton")){
+                Object o = singletonPool.get(beanName);
+                return o;
+            }else{
+                // 创建bean对象
+                Object o = createBean(beanDefinition);
+                return o;
+            }
+        }else{
+            throw new NullPointerException();
+        }
     }
 }
 // 新建一个类, 选中文件夹后 alt ins
