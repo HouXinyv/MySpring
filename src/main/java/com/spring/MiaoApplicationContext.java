@@ -4,6 +4,7 @@ import com.miao.AppConfig;
 
 import java.io.File;
 import java.lang.annotation.Annotation;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
 import java.util.Map;
@@ -36,6 +37,13 @@ public class MiaoApplicationContext {
         Object o = null;
         try {
             o = clazz.getDeclaredConstructor().newInstance();
+            for(Field field: clazz.getDeclaredFields()){
+                if (field.isAnnotationPresent(Autowired.class)){
+                    field.setAccessible(true);
+                    Object bean = getBean(field.getName());
+                    field.set(o,bean);
+                }
+            }
         } catch (InstantiationException e) {
             throw new RuntimeException(e);
         } catch (IllegalAccessException e) {
@@ -52,7 +60,7 @@ public class MiaoApplicationContext {
         // 获得扫描路径
         ComponentScan declaredAnnotation = (ComponentScan) config.getDeclaredAnnotation(ComponentScan.class);
         String path = declaredAnnotation.value();
-        System.out.println(path);
+//        System.out.println(path);
         path = path.replace(".","/");
         // 扫描
         // Bootstrap Ext App类加载器 jre/lib  jre/ext/lib  classpath--当前应用的路径
@@ -66,7 +74,7 @@ public class MiaoApplicationContext {
                 if (absolutePath.endsWith(".class")){
                     String className = absolutePath.substring(absolutePath.indexOf("com"), absolutePath.indexOf(".class"));
                     className = className.replace("\\",".");
-                    System.out.println(className);
+//                    System.out.println(className);
                     try {
                         Class<?> clazz = classLoader.loadClass(className);// 这个参数要写全类名
                         if (clazz.isAnnotationPresent(Component.class)){
