@@ -18,9 +18,9 @@ Object proxyInstance = Proxy.newProxyInstance(MiaoBeanPostProcessor.class.getCla
             }
         });
 ```
-1. 类加载器 ClassLoader
+1. 类加载器 ClassLoader  
 它负责把代理类加载到 JVM 里。
-2. 代理接口 interfaces
+2. 代理接口 interfaces  
 JDK 动态代理只能代理接口，不能直接代理普通类。
-3. InvocationHandler这个最关键。
+3. InvocationHandler这个最关键。  
 它的作用是：当你调用代理对象的方法时，真正执行什么逻辑，由它决定。

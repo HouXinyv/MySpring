@@ -1,10 +1,8 @@
 # 介绍
-BeanPostProcessor 是 Spring 里的 Bean 后置处理器。
-它的作用是：在 Spring 容器创建 Bean 的过程中，对 Bean 做“加工、增强、替换”。
-
-你可以把它理解成：
-
-Spring 在 bean 初始化前后，留给框架和开发者的两个“拦截点”。
+BeanPostProcessor 是 Spring 里的 Bean 后置处理器。  
+它的作用是：在 Spring 容器创建 Bean 的过程中，对 Bean 做“加工、增强、替换”。  
+你可以把它理解成：  
+Spring 在 bean 初始化前后，留给框架和开发者的两个“拦截点”。  
 
 # 本节步骤
 1. spring包下创建该接口BeanPostProcessor及其相关方法
@@ -17,7 +15,7 @@ Spring 在 bean 初始化前后，留给框架和开发者的两个“拦截点�
 # 流程梳理
 ## 初始化ApplicationContext
 1. 获得配置中的扫描路径
-2. 扫描：扫描路径-->class文件路径-->包名-->类加载器加载
+2. 扫描：扫描路径-->class文件路径-->包名-->类加载器加载  
 -->**如果是BeanPostProcessor实现实例，创建，存入beanPostProcessorList**
 -->解析单例/多例，保存解析结果到beanDefinitionMap
 3. 遍历beanDefinitionMap，根据解析结果，单例-->创建bean-->保存到singletonPool; 多例-->不创建
