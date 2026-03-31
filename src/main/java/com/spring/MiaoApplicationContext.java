@@ -7,6 +7,7 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -14,12 +15,14 @@ public class MiaoApplicationContext {
     private Class config; // 改名 shift+f6
     // 单例池
     private ConcurrentHashMap<String, Object> singletonPool = new ConcurrentHashMap<>();
-    //
+    // 创建类的信息，避免每次重新解析
     private ConcurrentHashMap<String, BeanDefinition> beanDefinitionMap = new ConcurrentHashMap<>();
+    // 创建BeanPostProcessor的实现类的对象列表
+    private ArrayList<BeanPostProcessor> beanPostProcessorList = new ArrayList<>();
 
     public MiaoApplicationContext(Class configClass){
         this.config = configClass;
-        scan();
+        scan(); // 扫描，解析类到BeanDefinition
 
         // 创建bean
         for(Map.Entry<String, BeanDefinition> entry : beanDefinitionMap.entrySet()){
@@ -47,8 +50,15 @@ public class MiaoApplicationContext {
             if (o instanceof BeanNameAware){
                 ((BeanNameAware) o).setBeanName(beanName);
             }
+            for (BeanPostProcessor beanPostProcessor : beanPostProcessorList) {
+                o = beanPostProcessor.postProcessBeforeInitialization(o, beanName); //对o进行额外的加工，可能不是同一个对象
+            }
+            // 初始化
             if (o instanceof InitializingBean){
                 ((InitializingBean) o).afterPropertiesSet();
+            }
+            for (BeanPostProcessor beanPostProcessor : beanPostProcessorList) {
+                o = beanPostProcessor.postProcessAfterInitialization(o, beanName); //对o进行额外的加工，可能不是同一个对象
             }
 
         } catch (InstantiationException e) {
@@ -89,6 +99,11 @@ public class MiaoApplicationContext {
                         if (clazz.isAnnotationPresent(Component.class)){
                             // 表示当前这个类是一个Bean
                             // 解析类，判断当前bean是单例还是prototype
+                            if (BeanPostProcessor.class.isAssignableFrom(clazz)){
+                                BeanPostProcessor instance = (BeanPostProcessor) clazz.getDeclaredConstructor().newInstance();
+                                beanPostProcessorList.add(instance);
+                            }
+
                             Component componentAnnotation = clazz.getDeclaredAnnotation(Component.class);
                             String beanName = componentAnnotation.value();
                             // 创建解析类, 并保存解析结果
@@ -107,6 +122,14 @@ public class MiaoApplicationContext {
 
                         }
                     } catch (ClassNotFoundException e) {
+                        throw new RuntimeException(e);
+                    } catch (InvocationTargetException e) {
+                        throw new RuntimeException(e);
+                    } catch (InstantiationException e) {
+                        throw new RuntimeException(e);
+                    } catch (IllegalAccessException e) {
+                        throw new RuntimeException(e);
+                    } catch (NoSuchMethodException e) {
                         throw new RuntimeException(e);
                     }
                 }
